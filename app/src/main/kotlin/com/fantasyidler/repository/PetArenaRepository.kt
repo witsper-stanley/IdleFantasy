@@ -123,7 +123,7 @@ class PetArenaRepository @Inject constructor(
         fun ultimateUnlocked(trainers: List<ArenaTrainer>, badges: Set<String>): Boolean = trainers.isNotEmpty() && trainers.all { it.id in badges }
         private const val ZONE_PREFIX = "zone:"
         private const val TRAINER_PREFIX = "trainer:"
-        private const val MINUTE_MS = 60_000L
+        private val MINUTE_MS = com.fantasyidler.util.TimeScale.MINUTE_MS
         private const val ESTIMATE_RUNS = 5
         /** Most fights one catch-up runs through, however long the app was away. */
         private const val MAX_CATCH_UP = 500

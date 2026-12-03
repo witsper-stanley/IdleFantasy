@@ -12,4 +12,7 @@ object TimeScale {
     const val FACTOR = 0.1
 
     fun scale(ms: Long): Long = (ms * FACTOR).roundToLong().coerceAtLeast(1L)
+
+    /** One in-game minute in real milliseconds (Pet Arena fights run one frame per minute). */
+    val MINUTE_MS: Long = scale(60_000L)
 }

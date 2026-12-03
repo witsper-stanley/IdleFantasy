@@ -63,7 +63,7 @@ object PetBattle {
         if (ironman) pets.filter { it.id == AETHER_PET } else pets
 
     /** A pet rests from 0 HP back to full in this long (wounds carry between sessions). */
-    const val REST_FULL_MS = 2 * 3_600_000L
+    val REST_FULL_MS: Long = com.fantasyidler.util.TimeScale.scale(2 * 3_600_000L)
 
     val TYPES = listOf("melee", "ranged", "magic")
     private val BEATS = mapOf("melee" to "ranged", "ranged" to "magic", "magic" to "melee")

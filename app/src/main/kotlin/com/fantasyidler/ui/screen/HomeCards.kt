@@ -910,7 +910,7 @@ internal fun PetArenaSessionCard(
                 fontWeight = FontWeight.Bold,
                 color      = titleColor,
             )
-            val minute = ((now - arena.startedAt) / 60_000L).toInt()
+            val minute = ((now - arena.startedAt) / com.fantasyidler.util.TimeScale.MINUTE_MS).toInt()
             val wins = if (isDone) arena.winsByMinute.lastOrNull() ?: 0 else arena.winsByMinute.getOrNull(minute - 1) ?: 0
             if (!isDone) {
                 Spacer(Modifier.height(8.dp))

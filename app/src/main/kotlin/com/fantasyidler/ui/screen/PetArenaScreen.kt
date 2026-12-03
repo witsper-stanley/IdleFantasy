@@ -306,7 +306,7 @@ private fun ActiveBattleCard(active: ArenaActiveUi, viewModel: PetArenaViewModel
     val opponent = active.ultimateId?.let { GameStrings.arenaCreatureName(context, it) }
         ?: active.trainerId?.let { GameStrings.arenaTrainerName(context, it) }
     val place = active.zoneId?.let { GameStrings.arenaZoneName(context, it) }
-    val minute = ((now - active.startedAt) / 60_000L).toInt()
+    val minute = ((now - active.startedAt) / com.fantasyidler.util.TimeScale.MINUTE_MS).toInt()
     val winsSoFar = if (active.completed) active.winsByMinute.lastOrNull() ?: 0
                     else active.winsByMinute.getOrNull(minute - 1) ?: 0
     ElevatedCard(Modifier.fillMaxWidth()) {

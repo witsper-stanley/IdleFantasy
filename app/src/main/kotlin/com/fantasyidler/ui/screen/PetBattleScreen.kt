@@ -69,7 +69,7 @@ import com.fantasyidler.util.formatXp
 import kotlinx.coroutines.delay
 
 /** Real time of one battle tick (every fighter makes one move per tick). */
-private const val TICK_MS = 60_000.0 / PetBattle.TICKS_PER_FRAME
+private val TICK_MS = com.fantasyidler.util.TimeScale.MINUTE_MS.toDouble() / PetBattle.TICKS_PER_FRAME
 
 private val HP_GREEN = Color(0xFF4CAF50)
 private val HP_YELLOW = Color(0xFFFFC107)
