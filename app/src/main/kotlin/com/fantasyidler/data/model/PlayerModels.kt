@@ -369,6 +369,54 @@ data class PlayerFlags(
     @SerialName("island_name_asked") val islandNameAsked: Boolean = false,
     /** One-time grant of guild capes to saves that hit guild level 10 before capes existed (#2157). */
     @SerialName("guild_cape_backfill_done") val guildCapeBackfillDone: Boolean = false,
+    /** Hidden achievements earned: id → epoch ms. Never removed (see HiddenAchievements). */
+    @SerialName("hidden_achievements") val hiddenAchievements: Map<String, Long> = emptyMap(),
+    /** Hidden achievement ids whose unlock banner has been shown, so a slot switch or import never replays them. */
+    @SerialName("hidden_announced") val hiddenAnnounced: Set<String> = emptySet(),
+    /** Lifetime counters behind the hidden achievements (dry streaks, deaths, bones buried, ...). */
+    @SerialName("lifetime_stats") val lifetimeStats: Map<String, Long> = emptyMap(),
+    /** Pet Arena: the owned pet picked as the starter on the first visit (null = not chosen yet). */
+    @SerialName("pet_arena_starter") val petArenaStarter: String? = null,
+    /** Pet Arena team, up to 3 owned pet ids in fighting order. */
+    @SerialName("pet_team") val petTeam: List<String> = emptyList(),
+    /** Trainer ids beaten; each one is a badge. */
+    @SerialName("pet_badges") val petBadges: Set<String> = emptySet(),
+    @SerialName("pet_arena_wins") val petArenaWins: Long = 0L,
+    /** The 8-pet team for the Ultimate Challenge (separate from [petTeam]). */
+    @SerialName("pet_challenge_team") val petChallengeTeam: List<String> = emptyList(),
+    @SerialName("pet_ultimate_wins") val petUltimateWins: Int = 0,
+    /** Pet Arena: heal the team with treats (best first) right before each battle starts. */
+    @SerialName("pet_auto_feed") val petAutoFeed: Boolean = false,
+    /** Pet Arena fights waiting to start, as activity keys (zone:, trainer:, ultimate:); a trainer run of N carries "#N". */
+    @SerialName("pet_arena_queue") val petArenaQueue: List<String> = emptyList(),
+    /** Trainer run in progress: the trainer's activity key and how many of its fights are still to start. */
+    @SerialName("pet_arena_run_key") val petArenaRunKey: String? = null,
+    @SerialName("pet_arena_run_left") val petArenaRunLeft: Int = 0,
+    /** Queued fights already collected in the background, shown on the player's next collect. */
+    @SerialName("pet_arena_banked") val petArenaBanked: PetArenaBanked? = null,
+)
+
+/**
+ * Pet Arena fights collected in the background so the next queued fight could start with real
+ * HP. Their rewards are already applied; this only feeds the combined results dialog.
+ */
+@Serializable
+data class PetArenaBanked(
+    @SerialName("fights") val fights: Int = 0,
+    @SerialName("wins") val wins: Int = 0,
+    @SerialName("wiped") val wiped: Boolean = false,
+    @SerialName("loot_halved") val lootHalved: Boolean = false,
+    @SerialName("items") val items: Map<String, Int> = emptyMap(),
+    @SerialName("coins") val coins: Long = 0L,
+    @SerialName("badges") val badges: List<String> = emptyList(),
+    @SerialName("ultimate_won") val ultimateWon: Boolean = false,
+    @SerialName("pet_found") val petFound: String? = null,
+    /** Each pet's XP before the first banked fight and after the latest. */
+    @SerialName("xp_before") val xpBefore: Map<String, Long> = emptyMap(),
+    @SerialName("xp_after") val xpAfter: Map<String, Long> = emptyMap(),
+    @SerialName("hp_end") val hpEnd: Map<String, Double> = emptyMap(),
+    /** The latest fight's activity key, for Battle again. */
+    @SerialName("last_key") val lastKey: String = "",
 )
 
 /** One completed bulk sell: what was sold and what it paid. */
@@ -604,6 +652,14 @@ data class HiredMercenary(
 data class OwnedPet(
     val id: String,
     @SerialName("boost_percent") val boostPercent: Int = 0,
+    /** Pet Arena XP; the pet's level comes from the skill XP table (see PetBattle). */
+    @SerialName("xp") val xp: Long = 0L,
+    /** Share of max HP left after its last battle, as of [hpAt]; pets rest back to full over time. */
+    @SerialName("hp") val hpFraction: Double = 1.0,
+    /** When [hpFraction] was recorded (0 = never fought: full). */
+    @SerialName("hp_at") val hpAt: Long = 0L,
+    /** Well Fed bonus (%) for the pet's next battle session; 0 = none. */
+    @SerialName("well_fed") val wellFed: Int = 0,
 )
 
 /** Portable save file written by export and read by import. */
