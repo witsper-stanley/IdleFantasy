@@ -91,7 +91,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** Real time of one siege round. */
-private const val SIEGE_TICK_MS = 60_000.0 / SiegeSimulator.TICKS_PER_FRAME
+private val SIEGE_TICK_MS = com.fantasyidler.util.TimeScale.MINUTE_MS.toDouble() / SiegeSimulator.TICKS_PER_FRAME
 private const val SIEGE_LOG_LINES = 3
 /** Rounds a tower shot or spell takes to reach its target. */
 private const val FLIGHT = 0.35

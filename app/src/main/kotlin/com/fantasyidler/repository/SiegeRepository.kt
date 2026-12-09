@@ -78,8 +78,8 @@ class SiegeRepository @Inject constructor(
         /** In unlock order, as the Defenses tab lists them. */
         val DEFENSES = listOf(WALLS, BARRACKS, ARCHER_TOWER, OIL_CAULDRON, SPIKE_PIT, MAGE_TOWER)
         const val HISTORY_SIZE = 10
-        private const val HOUR_MS = 3_600_000L
-        private const val MINUTE_MS = 60_000L
+        private val HOUR_MS = com.fantasyidler.util.TimeScale.scale(3_600_000L)
+        private val MINUTE_MS = com.fantasyidler.util.TimeScale.MINUTE_MS
 
         /** Slaying this warlord (the Void Legion's) earns the Guardian armor set. */
         const val GUARDIAN_WARLORD = "void_herald"
