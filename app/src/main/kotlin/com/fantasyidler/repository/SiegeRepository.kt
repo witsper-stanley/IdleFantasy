@@ -80,6 +80,7 @@ class SiegeRepository @Inject constructor(
         const val HISTORY_SIZE = 10
         private const val HOUR_MS = 3_600_000L / 2  // mod: warbands arrive in half the time
         private val MINUTE_MS = com.fantasyidler.util.TimeScale.MINUTE_MS
+        private const val HALF_DAY_MS = 12L * 3_600_000L
 
         /** Slaying this warlord (the Void Legion's) earns the Guardian armor set. */
         const val GUARDIAN_WARLORD = "void_herald"
@@ -179,9 +180,11 @@ class SiegeRepository @Inject constructor(
             return SiegeTick()
         }
         if (flags.siegesOff || flags.onElderIsle) { scheduler.cancel(); return SiegeTick() }
-        val day = dayStart(now, flags.dailyResetHour)
+        // mod: two warbands a day — one at the daily reset and one 12 hours later.
+        val resetDay = dayStart(now, flags.dailyResetHour)
+        val day = if (now >= resetDay + HALF_DAY_MS) resetDay + HALF_DAY_MS else resetDay
         if (flags.siegeLastSightedDay >= day) {
-            scheduler.schedule(nextDayStart(now, flags.dailyResetHour))
+            scheduler.schedule(day + HALF_DAY_MS)
             return SiegeTick()
         }
         // The first warband ever is sighted the moment the Palisade stands; later ones at the
