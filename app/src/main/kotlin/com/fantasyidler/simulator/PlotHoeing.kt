@@ -13,7 +13,7 @@ import com.fantasyidler.data.model.PlayerFlags
 object PlotHoeing {
     /** Fixed count, so plots from the Garden or Monument built later are never wasted (8 + 7 = 15). */
     const val MAX_HOED_PLOTS = 7
-    val DURATION_MS: Long = com.fantasyidler.util.TimeScale.scale(3L * 24 * 60 * 60 * 1000)
+    const val DURATION_MS = 3L * 24 * 60 * 60 * 1000 / 5  // mod: hoeing takes 1/5 of the time
 
     /** 2.2.1 timed hoeing at 7 days by mistake; its runs (no start time saved) lose the extra 4. */
     private const val LEGACY_EXTRA_MS = 4L * 24 * 60 * 60 * 1000
