@@ -109,6 +109,8 @@ class InventoryViewModel @Inject constructor(
         val characterEyeStyle: Int = 1,
         val characterBeardStyle: Int = 0,
         val characterBeardColor: String = "a",
+        val characterCrownUnlocked: Boolean = false,
+        val characterShowCrown: Boolean = true,
         val snackbarMessage: String? = null,
         val skillingDungeonNotes: Map<String, Int> = emptyMap(),
         val unlockedDungeons: List<String> = emptyList(),
@@ -123,6 +125,8 @@ class InventoryViewModel @Inject constructor(
         val towerXpBonusPct: Int = 0,
         val towerCoinBonusPct: Int = 0,
         val towerHpBonus: Int = 0,
+        val towerAttackBonus: Int = 0,
+        val towerDefenseBonus: Int = 0,
         val skillPrestige: Map<String, Int> = emptyMap(),
         val capeScalingBySkill: Map<String, Int> = emptyMap(),
         val elderIsleUnlocked: Boolean = false,
@@ -147,6 +151,8 @@ class InventoryViewModel @Inject constructor(
         val foodEatOrder: String = "descending",
         /** Heirloom item key -> accumulated item XP. */
         val heirloomXp: Map<String, Long> = emptyMap(),
+        /** Item key -> enchant lines, shown on gear rows. */
+        val enchantments: Map<String, List<com.fantasyidler.data.model.EnchantLine>> = emptyMap(),
         /** True once an ancient_signet has ever entered inventory. Gates the Signet
          *  armor slot in the gear picker, so it stays hidden for every pre-drop player. */
         val ancientSignetSeen: Boolean = false,
@@ -234,6 +240,8 @@ class InventoryViewModel @Inject constructor(
                 characterEyeStyle     = flags.characterEyeStyle,
                 characterBeardStyle   = flags.characterBeardStyle,
                 characterBeardColor   = flags.characterBeardColor,
+                characterCrownUnlocked = TowerViewModel.crownUnlocked(flags.towerBestFloor),
+                characterShowCrown    = flags.showCrown,
                 skillingDungeonNotes  = flags.skillingDungeonNotes,
                 unlockedDungeons      = flags.unlockedDungeons,
                 xpBoostExpiresAt        = flags.xpBoostExpiresAt,
@@ -252,6 +260,8 @@ class InventoryViewModel @Inject constructor(
                 towerXpBonusPct         = flags.towerXpBonusPct,
                 towerCoinBonusPct       = flags.towerCoinBonusPct,
                 towerHpBonus            = flags.towerHpBonus,
+                towerAttackBonus        = flags.towerAttackBonus,
+                towerDefenseBonus       = flags.towerDefenseBonus,
                 skillPrestige           = flags.skillPrestige,
                 capeScalingBySkill      = boostRepo.capeScalingBySkill(flags),
                 prestigeUnspentBySkill  = boostRepo.unspentPointsBySkill(flags),
@@ -267,6 +277,7 @@ class InventoryViewModel @Inject constructor(
                 foodEatThresholdPct     = flags.foodEatThresholdPct,
                 foodEatOrder            = flags.foodEatOrder,
                 heirloomXp              = flags.heirloomXp,
+                enchantments            = flags.enchantments,
                 ancientSignetSeen       = "ancient_signet" in flags.seenItemKeys,
                 displayName             = run {
                     val baseName = flags.characterName.ifBlank { context.withAppLocale().getString(R.string.profile_unnamed) }
@@ -598,10 +609,12 @@ class InventoryViewModel @Inject constructor(
         beardColor: String,
         race: String,
         useToken: Boolean = false,
+        showCrown: Boolean = true,
     ) {
         viewModelScope.launch {
             val flags = playerRepo.getFlags()
             playerRepo.updateFlags(flags.copy(
+                showCrown           = showCrown,
                 characterSkinTone   = skinTone,
                 characterHairStyle  = hairStyle,
                 characterHairColor  = hairColor,
@@ -663,6 +676,7 @@ class InventoryViewModel @Inject constructor(
     val agilityCourses: Map<String, AgilityCourseData> get() = gameData.agilityCourses
     val thievingNpcs: Map<String, ThievingNpcData> get() = gameData.thievingNpcs
     val constructionRecipes: Map<String, ConstructionRecipe> get() = gameData.constructionRecipes
+    val enchantingRecipes: Map<String, com.fantasyidler.data.json.EnchantingRecipe> get() = gameData.enchantingRecipes
 
     fun categoryFor(key: String): InventoryCategory {
         val equip = gameData.equipment[key]

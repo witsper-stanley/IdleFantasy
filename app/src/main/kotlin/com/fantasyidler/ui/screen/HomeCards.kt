@@ -35,6 +35,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import com.fantasyidler.ui.viewmodel.PetArenaHomeUi
+import com.fantasyidler.ui.viewmodel.SiegeHomeUi
 import com.fantasyidler.data.model.RecentSession
 import com.fantasyidler.util.toTitleCase
 import androidx.compose.material3.Icon
@@ -142,6 +143,7 @@ internal fun HomeSessionCard(
     repeatIndex: Int = 0,
     repeatTotal: Int = 0,
     assignedItems: Map<String, Int> = emptyMap(),
+    combatStyle: String? = null,
     onRepeat: () -> Unit,
     onAbandon: () -> Unit,
     onDebugFinish: () -> Unit,
@@ -160,7 +162,7 @@ internal fun HomeSessionCard(
     val isDone = session.completed || now >= endsAt
 
     val skillLabel = when (session.skillName) {
-        "combat" -> context.getString(R.string.label_combat)
+        "combat" -> context.getString(R.string.label_dungeon)
         else     -> GameStrings.skillName(context, session.skillName)
     }
     val skillEmoji = bossEmoji ?: GameStrings.skillEmoji(session.skillName)
@@ -228,6 +230,15 @@ internal fun HomeSessionCard(
                     style      = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color      = titleColor,
+                )
+            }
+
+            combatStyleLabel(combatStyle)?.let { styleLabel ->
+                Text(
+                    text  = styleLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = (if (isDone) MaterialTheme.colorScheme.onPrimaryContainer
+                             else MaterialTheme.colorScheme.onSecondaryContainer).copy(alpha = 0.8f),
                 )
             }
 
@@ -528,16 +539,9 @@ internal fun QueueCard(
                         )
                         val subtitle: String? = when {
                             action.skillName == "combat" || action.skillName == "boss" -> {
-                                val style = action.weaponSlot
-                                    ?.let { EquipSlot.combatStyleForSlot(it) }
-                                    ?: "attack"
-                                val styleLabel = when (style) {
-                                    "attack"   -> stringResource(R.string.label_attack)
-                                    "strength" -> stringResource(R.string.label_strength)
-                                    "ranged"   -> stringResource(R.string.label_ranged)
-                                    "magic"    -> stringResource(R.string.label_magic)
-                                    else       -> null
-                                }
+                                val styleLabel = combatStyleLabel(
+                                    action.weaponSlot?.let { EquipSlot.combatStyleForSlot(it) } ?: "attack"
+                                )
                                 if (action.repeatCount > 1) {
                                     val countLabel = if (action.skillName == "boss")
                                         stringResource(R.string.combat_fight_count_suffix, action.repeatCount)
@@ -718,7 +722,7 @@ internal fun WorkerSessionCard(
             Spacer(Modifier.height(4.dp))
             if (session != null) {
                 val skillLabel = when (session.skillName) {
-                    "combat" -> context.getString(R.string.label_combat)
+                    "combat" -> context.getString(R.string.label_dungeon)
                     else     -> GameStrings.skillName(context, session.skillName)
                 }
                 val skillEmoji    = GameStrings.skillEmoji(session.skillName)
@@ -1114,15 +1118,25 @@ internal fun RecentSessionsSheet(
                             )
                         }
                         Text(
-                            text  = GameStrings.skillName(context, entry.skillName),
+                            text  = if (entry.skillName == "combat") stringResource(R.string.label_dungeon)
+                                    else GameStrings.skillName(context, entry.skillName),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
-                    Text(
-                        text  = activityDisplay,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text  = activityDisplay,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        combatStyleLabel(entry.combatStyle)?.let { styleLabel ->
+                            Text(
+                                text  = styleLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 if (index < sessions.lastIndex) HorizontalDivider()
             }
@@ -1175,4 +1189,87 @@ internal fun JournalSheet(
             Text(stringResource(R.string.btn_save))
         }
     }
+}
+
+/** Town siege on Home: the warband's countdown while it marches, Watch while the siege runs, Collect when it's over. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SiegeHomeCard(
+    siege: SiegeHomeUi,
+    context: Context,
+    showEndTime: Boolean = true,
+    onCollect: () -> Unit,
+    /** Null hides Prepare: the town can only be reached from the mainland. */
+    onOpen: (() -> Unit)?,
+    onWatch: () -> Unit,
+    onDue: () -> Unit,
+) {
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val due = if (siege.sessionId != null) siege.endsAt else siege.arrivesAt.takeIf { !siege.paused }
+    LaunchedEffect(due, siege.completed) {
+        while (true) {
+            now = System.currentTimeMillis()
+            if (due != null && !siege.completed && now >= due) { onDue(); delay(5_000) } else delay(1_000)
+        }
+    }
+    val running = siege.sessionId != null
+    val isDone = running && (siege.completed || now >= siege.endsAt)
+    val titleColor = if (isDone) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer
+    Surface(
+        shape    = RoundedCornerShape(16.dp),
+        color    = if (isDone) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.siege_title), style = MaterialTheme.typography.labelMedium, color = titleColor)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text       = "${siege.emoji} ${GameStrings.siegeFactionName(context, siege.factionId)}",
+                style      = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color      = titleColor,
+            )
+            if (siege.threat > 0) Text(
+                text  = stringResource(R.string.siege_threat_line, siege.threat) + if (siege.warlord) "   " + stringResource(R.string.siege_home_warlord) else "",
+                style = MaterialTheme.typography.bodySmall,
+                color = titleColor.copy(alpha = 0.7f),
+            )
+            Spacer(Modifier.height(8.dp))
+            when {
+                isDone -> Text(stringResource(R.string.siege_over_title), style = MaterialTheme.typography.bodyMedium, color = titleColor)
+                running -> Text(
+                    text       = remember(now, showEndTime) { siege.endsAt.toCountdown(context, showEndTime) },
+                    style      = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color      = titleColor,
+                )
+                siege.paused -> Text(stringResource(R.string.siege_paused_isle), style = MaterialTheme.typography.bodySmall, color = titleColor)
+                else -> Text(
+                    text  = stringResource(R.string.siege_arrives_in, (siege.arrivesAt - now).coerceAtLeast(0L).formatDurationMs(context)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = titleColor,
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+            Spacer(Modifier.height(8.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                when {
+                    isDone  -> Button(onClick = onCollect) { Text(stringResource(R.string.siege_collect)) }
+                    running -> Button(onClick = onWatch) { Text(stringResource(R.string.siege_watch)) }
+                }
+                if (onOpen != null) OutlinedButton(onClick = onOpen) { Text(stringResource(if (running) R.string.siege_open else R.string.siege_prepare)) }
+            }
+        }
+    }
+}
+
+/** "Attack", "Strength", "Ranged" or "Magic" for a combat style key; null for anything else. */
+@Composable
+private fun combatStyleLabel(style: String?): String? = when (style) {
+    "attack"   -> stringResource(R.string.label_attack)
+    "strength" -> stringResource(R.string.label_strength)
+    "ranged"   -> stringResource(R.string.label_ranged)
+    "magic"    -> stringResource(R.string.label_magic)
+    else       -> null
 }

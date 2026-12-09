@@ -55,6 +55,8 @@ import com.fantasyidler.ui.screen.HouseScreen
 import com.fantasyidler.ui.screen.CarnivalScreen
 import com.fantasyidler.ui.screen.PetArenaScreen
 import com.fantasyidler.ui.screen.PetBattleScreen
+import com.fantasyidler.ui.screen.SiegeBattleScreen
+import com.fantasyidler.ui.screen.SiegeScreen
 import com.fantasyidler.ui.screen.TowerScreen
 import com.fantasyidler.ui.screen.ChurchScreen
 import com.fantasyidler.ui.screen.MonumentScreen
@@ -84,6 +86,7 @@ import com.fantasyidler.ui.screen.ThemeSettingsScreen
 import com.fantasyidler.ui.screen.ShopScreen
 import com.fantasyidler.ui.screen.SkillsScreen
 import com.fantasyidler.ui.screen.SlayerScreen
+import com.fantasyidler.ui.screen.skills.EnchantingScreen
 import com.fantasyidler.ui.screen.WorkerSkillsScreen
 import com.fantasyidler.ui.screen.CloudSyncHost
 import com.fantasyidler.ui.viewmodel.HiddenAchievementsViewModel
@@ -149,7 +152,7 @@ fun AppNavigation(
 
     val tabSubScreens: Map<String, Set<String>> = mapOf(
         "home"   to setOf("shop", "settings", "inn", Screen.WorkerSkills.route, "guild_hall", "guild_detail/{guild}", "church", "slayer", "carnival", Screen.SeasonalEvent.route, Screen.Skills.openSkillRoute, Screen.Combat.startWithTab(CombatTabName.DUNGEONS)),
-        "skills" to setOf("farming", "mercantile", Screen.Slayer.route, Screen.BoneAltar.route, Screen.PrestigeDetail.route),
+        "skills" to setOf("farming", "mercantile", Screen.Slayer.route, Screen.Enchanting.route, Screen.BoneAltar.route, Screen.PrestigeDetail.route),
         "combat" to setOf(Screen.Tower.route),
         "profile" to setOf(Screen.Combat.startWithTab(CombatTabName.GEAR), Screen.PrestigeDetail.route),
         "quests" to setOf(Screen.Skills.openSkillRoute, Screen.Slayer.route, Screen.Combat.route),
@@ -271,6 +274,8 @@ fun AppNavigation(
                     onNavigateToCarnival     = { navController.navigate(Screen.Carnival.route) },
                     onNavigateToPetArena     = { navController.navigate(Screen.PetArena.route) },
                     onNavigateToPetBattle    = { navController.navigate(Screen.PetBattle.route) },
+                    onNavigateToSiege        = { navController.navigate(Screen.Siege.route) },
+                    onNavigateToSiegeBattle  = { navController.navigate(Screen.SiegeBattle.route) },
                     onNavigateToSeasonalEvent = { navController.navigate(Screen.SeasonalEvent.route) },
                     onNavigateToElderIsleShop = { navController.navigate(Screen.ElderIsleShop.route) },
                     onNavigateToElderArmorMaster = { navController.navigate(Screen.ElderArmorMaster.route) },
@@ -441,6 +446,12 @@ fun AppNavigation(
                     onNavigateToPrestige = { skill -> navController.navigate(Screen.PrestigeDetail.createRoute(skill)) },
                 )
             }
+            paneComposable(Screen.Enchanting.route) { entry ->
+                EnchantingScreen(
+                    onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                    onNavigateToPrestige = { skill -> navController.navigate(Screen.PrestigeDetail.createRoute(skill)) },
+                )
+            }
             paneComposable(Screen.BoneAltar.route) { entry ->
                 BoneAltarScreen(
                     onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
@@ -471,6 +482,25 @@ fun AppNavigation(
             paneComposable(Screen.PetBattle.route) { entry ->
                 PetBattleScreen(
                     onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                )
+            }
+            paneComposable(Screen.Siege.route) { entry ->
+                SiegeScreen(
+                    onBack        = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                    onWatch       = { navController.navigate(Screen.SiegeBattle.route) },
+                    onOpenBuilder = { navController.navigate(Screen.Builder.route) },
+                    onRewatch     = { navController.navigate(Screen.SiegeRewatch.route) },
+                )
+            }
+            paneComposable(Screen.SiegeBattle.route) { entry ->
+                SiegeBattleScreen(
+                    onBack = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                )
+            }
+            paneComposable(Screen.SiegeRewatch.route) { entry ->
+                SiegeBattleScreen(
+                    onBack  = { if (navController.currentBackStackEntry == entry) navController.popBackStack() },
+                    rewatch = true,
                 )
             }
             paneComposable(Screen.Tower.route) { entry ->
@@ -520,6 +550,7 @@ private fun BoundSkillsScreen(
     SkillsScreen(
         openSkill             = openSkill,
         onNavigateToSlayer    = { navController.navigate(Screen.Slayer.route) },
+        onNavigateToEnchanting = { navController.navigate(Screen.Enchanting.route) },
         onNavigateToBoneAltar = { navController.navigate(Screen.BoneAltar.route) },
         onNavigateToPrestige  = { skill -> navController.navigate(Screen.PrestigeDetail.createRoute(skill)) },
     )

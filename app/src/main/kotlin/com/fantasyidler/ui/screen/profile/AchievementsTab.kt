@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.FilterChip
+import com.fantasyidler.ui.components.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,6 +77,8 @@ internal fun AchievementsTab(
                     "Quests" -> stringResource(R.string.achievement_group_quests)
                     "Collection" -> stringResource(R.string.achievement_group_collection)
                     "Arena" -> stringResource(R.string.achievement_group_arena)
+                    "Sieges" -> stringResource(R.string.achievement_group_sieges)
+                    "Enchanting" -> stringResource(R.string.skill_enchanting_name)
                     else -> group
                 }
                 SlotSectionHeader(groupLabel)

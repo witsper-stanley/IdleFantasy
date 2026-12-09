@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
@@ -158,6 +159,12 @@ sealed class Screen(
         icon     = Icons.Filled.Shield,
     )
 
+    object Enchanting : Screen(
+        route    = "enchanting",
+        labelRes = R.string.skill_enchanting_name,
+        icon     = Icons.Filled.Star,
+    )
+
     object Builder : Screen(
         route    = "builder",
         labelRes = R.string.builder_title,
@@ -192,6 +199,24 @@ sealed class Screen(
         route    = "pet_arena/battle",
         labelRes = R.string.pet_arena_title,
         icon     = Icons.Filled.Pets,
+    )
+
+    object Siege : Screen(
+        route    = "siege",
+        labelRes = R.string.siege_title,
+        icon     = Icons.Filled.Castle,
+    )
+
+    object SiegeBattle : Screen(
+        route    = "siege/battle",
+        labelRes = R.string.siege_title,
+        icon     = Icons.Filled.Castle,
+    )
+
+    object SiegeRewatch : Screen(
+        route    = "siege/rewatch",
+        labelRes = R.string.siege_title,
+        icon     = Icons.Filled.Castle,
     )
 
     object Tower : Screen(

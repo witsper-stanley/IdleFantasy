@@ -1,5 +1,8 @@
 package com.fantasyidler.ui.viewmodel
 
+import com.fantasyidler.data.model.EquipSlot
+import com.fantasyidler.data.model.EnchantTier
+import com.fantasyidler.data.model.EnchantQuality
 import com.fantasyidler.util.withAppLocale
 
 import android.content.Context
@@ -10,6 +13,7 @@ import com.fantasyidler.data.json.PrestigeNodeData
 import com.fantasyidler.data.model.OwnedPet
 import com.fantasyidler.data.model.PlayerFlags
 import com.fantasyidler.data.model.Skills
+import com.fantasyidler.repository.BoostRepository
 import com.fantasyidler.repository.GameDataRepository
 import com.fantasyidler.repository.PlayerRepository
 import com.fantasyidler.repository.QuestRepository
@@ -47,6 +51,7 @@ class AchievementsViewModel @Inject constructor(
     private val questRepo: QuestRepository,
     private val gameData: GameDataRepository,
     private val json: Json,
+    private val boostRepo: BoostRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<AchievementsUiState> = combine(
@@ -128,7 +133,8 @@ class AchievementsViewModel @Inject constructor(
         )
 
         val townTiers = flags.townBuildingTiers
-        val allBuildingKeys = gameData.townBuildings.keys
+        // The siege defenses are optional, so the town's own buildings are what count here.
+        val allBuildingKeys = gameData.townBuildings.filterValues { !it.isDefense }.keys
         groups["Town"] = listOf(
             ach("town_first_upgrade", R.string.achievement_town_first_upgrade_name, R.string.achievement_town_first_upgrade_desc, "🏗️",
                 allBuildingKeys.any { (townTiers[it] ?: 0) >= 1 }),
@@ -148,6 +154,18 @@ class AchievementsViewModel @Inject constructor(
             ach("arena_all_badges", R.string.achievement_arena_all_badges_name, R.string.achievement_arena_all_badges_desc, "🏅",
                 gameData.petArena.trainers.isNotEmpty() && gameData.petArena.trainers.all { it.id in flags.petBadges }),
             ach("arena_ultimate",   R.string.achievement_arena_ultimate_name,   R.string.achievement_arena_ultimate_desc,   "🐲", flags.petUltimateWins > 0),
+            ach("arena_ascend",     R.string.achievement_arena_ascend_name,     R.string.achievement_arena_ascend_desc,     "⭐", pets.any { it.ascension > 0 }),
+            ach("arena_ascend_max", R.string.achievement_arena_ascend_max_name, R.string.achievement_arena_ascend_max_desc, "🌟",
+                pets.any { p -> gameData.pets[p.id]?.let { com.fantasyidler.simulator.PetBattle.maxAscension(it) }?.let { max -> max > 0 && p.ascension >= max } == true }),
+        )
+
+        groups["Sieges"] = listOf(
+            ach("siege_first",    R.string.achievement_siege_first_name,    R.string.achievement_siege_first_desc,    "🏰", flags.siegeWins >= 1),
+            ach("siege_steady",   R.string.achievement_siege_steady_name,   R.string.achievement_siege_steady_desc,   "🧱", flags.siegeSteadyHolds >= 1),
+            ach("siege_warlord",  R.string.achievement_siege_warlord_name,  R.string.achievement_siege_warlord_desc,  "⚔️", flags.siegeWarlordsSlain >= 1),
+            ach("siege_threat_25", R.string.achievement_siege_threat_25_name, R.string.achievement_siege_threat_25_desc, "🛡️", flags.siegeBestThreat >= 25),
+            ach("siege_threat_50", R.string.achievement_siege_threat_50_name, R.string.achievement_siege_threat_50_desc, "👑", flags.siegeBestThreat >= 50),
+            ach("siege_guardian", R.string.achievement_siege_guardian_name, R.string.achievement_siege_guardian_desc, "⚜️", flags.siegeGuardianEarned),
         )
 
         groups["Tower"] = listOf(
@@ -157,6 +175,23 @@ class AchievementsViewModel @Inject constructor(
             ach("tower_floor_100",        R.string.achievement_tower_floor_100_name,        R.string.achievement_tower_floor_100_desc,        "🏆", flags.towerBestFloor >= 100),
             ach("tower_floor_250",        R.string.achievement_tower_floor_250_name,        R.string.achievement_tower_floor_250_desc,        "👑", flags.towerBestFloor >= 250),
             ach("tower_all_milestones",   R.string.achievement_tower_all_milestones_name,   R.string.achievement_tower_all_milestones_desc,   "🌟", flags.towerMilestonesClaimed.size >= 25),
+        )
+
+        // Enchants can't be removed, so what's held now is a lasting record.
+        val enchantLines = flags.enchantments.values.flatten()
+        val enchantMult = boostRepo.enchantStrengthMult(flags)
+        val worn: Map<String, String?> = try { json.decodeFromString(player.equipped) } catch (_: Exception) { emptyMap() }
+        val armorSet = listOf(EquipSlot.HEAD, EquipSlot.BODY, EquipSlot.LEGS, EquipSlot.BOOTS)
+        groups["Enchanting"] = listOf(
+            ach("enchant_first",       R.string.achievement_enchant_first_name,       R.string.achievement_enchant_first_desc,       "✨", enchantLines.isNotEmpty()),
+            ach("enchant_perfect",     R.string.achievement_enchant_perfect_name,     R.string.achievement_enchant_perfect_desc,     "💫", enchantLines.any {
+                // Either grading, so the label fix never takes the achievement away from an old roll.
+                EnchantQuality.of(it.quality) == EnchantQuality.PERFECT || EnchantQuality.of(it, enchantMult) == EnchantQuality.PERFECT
+            }),
+            ach("enchant_full_armor",  R.string.achievement_enchant_full_armor_name,  R.string.achievement_enchant_full_armor_desc,  "🛡️", armorSet.all { slot -> worn[slot]?.let { flags.enchantments[it].isNullOrEmpty().not() } == true }),
+            ach("enchant_legendary",   R.string.achievement_enchant_legendary_name,   R.string.achievement_enchant_legendary_desc,   "🌟", enchantLines.any { it.tier == EnchantTier.LEGENDARY.key }),
+            ach("enchant_second_line", R.string.achievement_enchant_second_line_name, R.string.achievement_enchant_second_line_desc, "🔱", flags.enchantments.values.any { it.size >= 2 }),
+            ach("enchant_99",          R.string.achievement_enchant_99_name,          R.string.achievement_enchant_99_desc,          "📜", (levels[Skills.ENCHANTING] ?: 1) >= 99 || (prestigeMap[Skills.ENCHANTING] ?: 0) >= 1),
         )
 
         val hidden = HiddenAchievementCatalog.ALL.map { def ->

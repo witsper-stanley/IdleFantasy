@@ -22,6 +22,7 @@ object TitleCatalog {
         TitleDefinition("runemaster",        R.string.title_runemaster_name,        R.string.title_runemaster_requirement),
         TitleDefinition("master_herbalist",  R.string.title_master_herbalist_name,  R.string.title_master_herbalist_requirement),
         TitleDefinition("master_builder",    R.string.title_master_builder_name,    R.string.title_master_builder_requirement),
+        TitleDefinition("master_enchanter",  R.string.title_master_enchanter_name,  R.string.title_master_enchanter_requirement),
         TitleDefinition("devout",            R.string.title_devout_name,            R.string.title_devout_requirement),
         TitleDefinition("master_thief",      R.string.title_master_thief_name,      R.string.title_master_thief_requirement),
         TitleDefinition("flamekeeper",       R.string.title_flamekeeper_name,       R.string.title_flamekeeper_requirement),
@@ -39,5 +40,11 @@ object TitleCatalog {
         TitleDefinition(MainStory.BANE_TITLE,   R.string.title_bane_of_kurzul_name, R.string.title_bane_of_kurzul_requirement),
         TitleDefinition(PetArenaRepository.CHAMPION_TITLE, R.string.title_arena_champion_name, R.string.title_arena_champion_requirement),
         TitleDefinition(PetArenaRepository.ULTIMATE_TITLE, R.string.title_first_beast_slayer_name, R.string.title_first_beast_slayer_requirement),
+        TitleDefinition("siege_watchman",       R.string.title_siege_watchman_name,       R.string.title_siege_watchman_requirement),
+        TitleDefinition("siege_warden",         R.string.title_siege_warden_name,         R.string.title_siege_warden_requirement),
+        TitleDefinition("siege_bulwark",        R.string.title_siege_bulwark_name,        R.string.title_siege_bulwark_requirement),
+        TitleDefinition("siege_lord_protector", R.string.title_siege_lord_protector_name, R.string.title_siege_lord_protector_requirement),
+        TitleDefinition("tower_skybound",       R.string.title_tower_skybound_name,       R.string.title_tower_skybound_requirement),
+        TitleDefinition("tower_sovereign",      R.string.title_tower_sovereign_name,      R.string.title_tower_sovereign_requirement),
     )
 }

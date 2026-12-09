@@ -95,6 +95,13 @@ object GameStrings {
     fun arenaCreatureName(context: Context, key: String): String =
         context.stringByName("arena_creature_${key}_name") ?: key.toTitleCase()
 
+    /** Town siege warband ("Goblin Raiders"). */
+    fun siegeFactionName(context: Context, key: String): String =
+        context.stringByName("siege_faction_${key}_name") ?: key.toTitleCase()
+
+    fun siegeWarlordName(context: Context, key: String): String =
+        context.stringByName("siege_warlord_${key}_name") ?: key.toTitleCase()
+
     fun arenaZoneName(context: Context, key: String): String =
         context.stringByName("arena_zone_${key}_name") ?: key.toTitleCase()
 
@@ -106,6 +113,14 @@ object GameStrings {
 
     fun petDesc(context: Context, key: String): String =
         context.stringByName("pet_${key}_desc") ?: ""
+
+    /** Where a pet comes from, for the Petpedia; null when no string exists yet. */
+    fun petSource(context: Context, key: String): String? =
+        context.stringByName("pet_${key}_source")
+
+    /** A pet's Petpedia entry: flavour only, the effect lives in [petDesc]. */
+    fun petLore(context: Context, key: String): String =
+        context.stringByName("pet_${key}_lore") ?: ""
 
     fun spellName(context: Context, key: String): String =
         context.stringByName("spell_${key}_name") ?: key.toTitleCase()
@@ -215,6 +230,7 @@ object GameStrings {
         "slayer"      -> "💀"
         "herblore"     -> "🌿"
         "construction" -> "🏗️"
+        "enchanting"   -> "✨"
         "thieving"     -> "🥷"
         "combat"       -> "⚔️"
         "carnival"     -> "🎪"

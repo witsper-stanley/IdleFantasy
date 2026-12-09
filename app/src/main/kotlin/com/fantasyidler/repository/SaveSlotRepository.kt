@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import com.fantasyidler.data.model.EquipSlot
+import com.fantasyidler.data.model.FarmingPatch
 import com.fantasyidler.data.model.OwnedPet
 import com.fantasyidler.data.model.PlayerExport
 import com.fantasyidler.data.model.PlayerFlags
@@ -77,10 +78,18 @@ class SaveSlotRepository @Inject constructor(
     private val buffNotifScheduler: BuffNotificationScheduler,
     private val json: Json,
     private val petArenaRepo: PetArenaRepository,
+    private val siegeRepo: SiegeRepository,
 ) {
     private val slotsDir: File get() = File(context.filesDir, "save_slots")
 
     private fun slotFile(slot: Int) = File(slotsDir, "slot_$slot.json")
+
+    /** The farming patches stored for an inactive [slot]; null when its file is missing or unreadable. */
+    suspend fun inactiveSlotPatches(slot: Int): List<FarmingPatch>? = withContext(Dispatchers.IO) {
+        runCatching {
+            json.decodeFromString<PlayerExport>(playerRepo.stripJsonGarbage(slotFile(slot).readText())).farmingPatches
+        }.getOrNull()
+    }
     private fun metaFile(slot: Int) = File(slotsDir, "slot_$slot.meta.json")
     // Marker written before a switch begins and deleted on success; its presence at startup means
     // a switch crashed mid-way. Contents: a bare slot (pre-snapshot and legacy — disambiguated by
@@ -106,7 +115,7 @@ class SaveSlotRepository @Inject constructor(
     suspend fun collectSessionExports(): List<SkillSessionExport> = buildList {
         sessionRepo.getActiveSession()?.let { add(it.toExport()) }
         addAll(sessionRepo.getAllCompletedSessions().map { it.toExport() })
-        for (slot in listOf(1, 2, PetArenaRepository.PET_ARENA_SLOT)) {
+        for (slot in listOf(1, 2, PetArenaRepository.PET_ARENA_SLOT, SiegeRepository.SIEGE_SLOT)) {
             sessionRepo.getActiveWorkerSession(slot)?.let { add(it.toExport()) }
             addAll(sessionRepo.getAllCompletedWorkerSessions(slot).map { it.toExport() })
         }
@@ -130,6 +139,7 @@ class SaveSlotRepository @Inject constructor(
         // and importing overwrites the current save's migration state wholesale, so this
         // must re-run here rather than relying on the one-time app-startup call.
         guildRepo.migrateLegacyGuildReputation()
+        farmingRepo.fixLegacyHoeing()
         sessionRepo.deleteAllSessions()
         sessionRepo.deleteAllWorkerSessions()
         val now = System.currentTimeMillis()
@@ -157,6 +167,9 @@ class SaveSlotRepository @Inject constructor(
         sessionRepo.recoverPetArenaSession()
         // The arena queue kept going while this character was away: run it forward to now.
         petArenaRepo.advanceQueue()
+        // So did the siege clock: sight, start or finish whatever came due while away.
+        sessionRepo.recoverQueuelessSlotSession(SiegeRepository.SIEGE_SLOT)
+        siegeRepo.tick()
         rescheduleAlarmsFromFlags()
         return ironmanDemoted
     }
@@ -623,7 +636,7 @@ class SaveSlotRepository @Inject constructor(
             if (!livePlayerMatchesExport(export)) return null
             if (sessionRepo.getActiveSession() != null) return null
             if (sessionRepo.getAllCompletedSessions().isNotEmpty()) return null
-            for (slot in listOf(1, 2, PetArenaRepository.PET_ARENA_SLOT)) {
+            for (slot in listOf(1, 2, PetArenaRepository.PET_ARENA_SLOT, SiegeRepository.SIEGE_SLOT)) {
                 if (sessionRepo.getActiveWorkerSession(slot) != null) return null
                 if (sessionRepo.getAllCompletedWorkerSessions(slot).isNotEmpty()) return null
             }
