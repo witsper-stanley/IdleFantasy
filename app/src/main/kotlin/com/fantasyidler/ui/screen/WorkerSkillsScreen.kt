@@ -42,6 +42,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import com.fantasyidler.ui.screen.skills.LocalSkillSheetInfo
+import com.fantasyidler.ui.screen.skills.rememberTapFriendlyFlingBehavior
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.verticalScroll
 import com.fantasyidler.ui.screen.skills.SkillSheetInfo
 import com.fantasyidler.ui.screen.skills.SkillSheetHeader
 import com.fantasyidler.ui.screen.skills.SkillCard
@@ -81,6 +84,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.fantasyidler.R
+import com.fantasyidler.ui.screen.skills.craftsForItems
 import com.fantasyidler.data.model.SkillSession
 import com.fantasyidler.data.model.Skills
 import com.fantasyidler.data.model.WorkerTier
@@ -386,6 +390,7 @@ fun WorkerSkillsScreen(
                     },
                     currentXp = state.skillXp[Skills.RUNECRAFTING] ?: 0L,
                     tierMaxQty = state.maxCraftQty,
+                    levelUpsMidSession = false,
                 )
                 is SheetState.Prayer -> PrayerSheet(
                     availableBones = sheet.availableBones,
@@ -799,18 +804,26 @@ private fun WorkerCraftQuantityContent(
     // Quantity is sheet-local state: pushing it through the ViewModel re-ran the
     // full player-state combine (JSON decodes) on every keystroke (issue #1310).
     val max      = minOf(state.maxCraftable(recipe), state.maxCraftQty)
-    var quantity by remember(recipe) { mutableIntStateOf(max.coerceAtLeast(1)) }
-    val qty      = quantity.coerceIn(1, max.coerceAtLeast(1))
+    // Batch recipes (arrows, nails) count items made, so a goal can be typed straight in.
+    val perCraft = recipe.outputQty.coerceAtLeast(1)
+    val maxItems = max.coerceAtLeast(1) * perCraft
+    var quantity by remember(recipe) { mutableIntStateOf(maxItems) }
+    val items    = quantity.coerceIn(1, maxItems)
+    val qty      = craftsForItems(items, perCraft)
     val totalXp  = recipe.xpPerItem * qty
-    var textValue by remember(recipe) { mutableStateOf(qty.toString()) }
+    var textValue by remember(recipe) { mutableStateOf(items.toString()) }
     fun setQuantity(value: Int) {
-        quantity  = value.coerceIn(1, max.coerceAtLeast(1))
+        quantity  = value.coerceIn(1, maxItems)
         textValue = quantity.toString()
     }
 
+    // Scrolls like the player crafting sheet: Herblore's ash list pushed Add to Queue off
+    // short screens with no way to reach it (issue #2266).
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState(), flingBehavior = rememberTapFriendlyFlingBehavior())
+            .imePadding()
             .padding(horizontal = 24.dp)
             .padding(bottom = 40.dp),
     ) {
@@ -857,7 +870,7 @@ private fun WorkerCraftQuantityContent(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment     = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = { setQuantity(qty - 1) }, enabled = qty > 1) {
+            IconButton(onClick = { setQuantity(items - perCraft) }, enabled = items > 1) {
                 Icon(Icons.Filled.Remove, contentDescription = "Decrease")
             }
             OutlinedTextField(
@@ -865,7 +878,7 @@ private fun WorkerCraftQuantityContent(
                 onValueChange = { new ->
                     val filtered = new.filter { it.isDigit() }
                     textValue = filtered
-                    filtered.toIntOrNull()?.let { quantity = it.coerceIn(1, max.coerceAtLeast(1)) }
+                    filtered.toIntOrNull()?.let { quantity = it.coerceIn(1, maxItems) }
                 },
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number,
@@ -873,8 +886,7 @@ private fun WorkerCraftQuantityContent(
                 ),
                 keyboardActions = KeyboardActions(
                     onDone = {
-                        val parsed = textValue.toIntOrNull()?.coerceIn(1, max.coerceAtLeast(1)) ?: 1
-                        setQuantity(parsed)
+                        setQuantity(textValue.toIntOrNull() ?: 1)
                     },
                 ),
                 textStyle = MaterialTheme.typography.headlineSmall.copy(
@@ -886,12 +898,21 @@ private fun WorkerCraftQuantityContent(
                 // Long Laborer's five-digit quantities (issue #1533).
                 modifier   = Modifier.width(130.dp),
             )
-            IconButton(onClick = { setQuantity(qty + 1) }, enabled = qty < max) {
+            IconButton(onClick = { setQuantity(items + perCraft) }, enabled = items < maxItems) {
                 Icon(Icons.Filled.Add, contentDescription = "Increase")
             }
         }
         Spacer(Modifier.height(8.dp))
-        QtyQuickButtons(qty, max) { setQuantity(it) }
+        // Presets stay 1/60/180 crafts now that the picker counts items (issue #2251).
+        QtyQuickButtons(items, maxItems, presets = listOf(1, 60, 180).map { it * perCraft }) { setQuantity(it) }
+        if (perCraft > 1) {
+            Text(
+                text     = stringResource(R.string.crafting_craft_count, qty),
+                style    = MaterialTheme.typography.bodySmall,
+                color    = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Text(
             text     = projectedXpLabel(state.skillXp[recipe.skillName] ?: 0L, totalXp.toLong()),

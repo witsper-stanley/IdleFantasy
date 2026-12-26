@@ -59,7 +59,7 @@ internal fun MiningSheet(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
-    Column(Modifier.padding(bottom = 24.dp)) {
+    Column() {
         SkillSheetHeader(
             description = stringResource(R.string.skill_mining_desc),
             chips       = listOfNotNull(
@@ -82,6 +82,7 @@ internal fun MiningSheet(
                         hasActiveSession = hasActiveSession,
                         isQueueFull      = isQueueFull,
                         questIndicators  = activeQuests["${Skills.MINING}:$key"] ?: emptyList(),
+                        queuedCount      = LocalQueuedActivities.current.count(Skills.MINING, key),
                         ownedQty         = inventory[key] ?: 0,
                         position         = rowPosition(index, rows.size),
                         onClick          = { onSelect(key) },
@@ -109,7 +110,7 @@ internal fun WoodcuttingSheet(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
-    Column(Modifier.padding(bottom = 24.dp)) {
+    Column {
         SkillSheetHeader(
             description = stringResource(R.string.skill_woodcutting_desc),
             chips       = listOfNotNull(if (sessionDurationMs > 0) stringResource(R.string.skills_session_duration, sessionDurationMs / 60_000) else null),
@@ -129,6 +130,7 @@ internal fun WoodcuttingSheet(
                         hasActiveSession = hasActiveSession,
                         isQueueFull      = isQueueFull,
                         questIndicators  = activeQuests["${Skills.WOODCUTTING}:${tree.logName}"] ?: emptyList(),
+                        queuedCount      = LocalQueuedActivities.current.count(Skills.WOODCUTTING, key),
                         ownedQty         = inventory[tree.logName] ?: 0,
                         position         = rowPosition(index, rows.size),
                         onClick          = { onSelect(key) },
@@ -156,7 +158,7 @@ internal fun FishingSheet(
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
-    Column(Modifier.padding(bottom = 24.dp)) {
+    Column {
         SkillSheetHeader(
             description = stringResource(R.string.skill_fishing_desc),
             chips       = listOfNotNull(if (sessionDurationMs > 0) stringResource(R.string.skills_session_duration, sessionDurationMs / 60_000) else null),
@@ -176,6 +178,7 @@ internal fun FishingSheet(
                         hasActiveSession = hasActiveSession,
                         isQueueFull      = isQueueFull,
                         questIndicators  = activeQuests["${Skills.FISHING}:$key"] ?: emptyList(),
+                        queuedCount      = LocalQueuedActivities.current.count(Skills.FISHING, key),
                         ownedQty         = inventory[key] ?: 0,
                         position         = rowPosition(index, rows.size),
                         onClick          = { onSelect(key) },
@@ -225,6 +228,7 @@ internal fun ActivityRow(
     hasActiveSession: Boolean,
     isQueueFull: Boolean,
     questIndicators: List<QuestIndicator> = emptyList(),
+    queuedCount: Int = 0,
     ownedQty: Int? = null,
     position: com.fantasyidler.ui.components.RowGroupPosition = com.fantasyidler.ui.components.RowGroupPosition.SINGLE,
     onClick: () -> Unit,
@@ -252,6 +256,7 @@ internal fun ActivityRow(
                 if (questIndicators.isNotEmpty()) {
                     QuestIndicatorIcons(questIndicators)
                 }
+                QueuedIndicator(queuedCount)
             }
             Text(
                 text  = stringResource(R.string.skill_row_xp_each, xpEach),
@@ -271,10 +276,11 @@ internal fun ActivityRow(
         when {
             isStarting -> CircularProgressIndicator(modifier = Modifier.size(20.dp))
             !unlocked  -> SkillUnlocksAt(levelRequired)
+            // A full queue greys the pill but keeps its label: a wider "Queue is full." pill
+            // squeezed every card taller and jumped the list under the player's finger (issue #2223).
             else       -> SkillActionPill(
                 text    = when {
-                    isQueueFull      -> stringResource(R.string.snackbar_queue_full)
-                    hasActiveSession -> stringResource(R.string.skill_row_queue)
+                    hasActiveSession || isQueueFull -> stringResource(R.string.skill_row_queue)
                     else             -> stringResource(R.string.btn_start)
                 },
                 enabled = !isQueueFull,

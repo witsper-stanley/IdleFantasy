@@ -95,6 +95,8 @@ class InventoryViewModel @Inject constructor(
         val ownedPetIds: Set<String> = emptySet(),
         /** Pet Arena XP per owned pet; boosts and evolution names follow its level. */
         val petXp: Map<String, Long> = emptyMap(),
+        /** Duplicate-drop ascension tiers per owned pet. */
+        val petAscension: Map<String, Int> = emptyMap(),
         /** Non-null while the equip-picker sheet is open. */
         val pickingSlot: String? = null,
         val isLoading: Boolean = true,
@@ -153,6 +155,8 @@ class InventoryViewModel @Inject constructor(
         val heirloomXp: Map<String, Long> = emptyMap(),
         /** Item key -> enchant lines, shown on gear rows. */
         val enchantments: Map<String, List<com.fantasyidler.data.model.EnchantLine>> = emptyMap(),
+        /** Item key -> Hard Mode Tempering tier, for the gear-row badges. */
+        val tempers: Map<String, Int> = emptyMap(),
         /** True once an ancient_signet has ever entered inventory. Gates the Signet
          *  armor slot in the gear picker, so it stays hidden for every pre-drop player. */
         val ancientSignetSeen: Boolean = false,
@@ -230,6 +234,7 @@ class InventoryViewModel @Inject constructor(
                 equipped    = json.decodeFromString(player.equipped),
                 ownedPetIds = pets.map { it.id }.toSet(),
                 petXp       = pets.associate { it.id to it.xp },
+                petAscension = pets.associate { it.id to it.ascension },
                 equippedFood          = flags.equippedFood,
                 characterName         = flags.characterName,
                 characterGender       = flags.characterGender,
@@ -278,6 +283,8 @@ class InventoryViewModel @Inject constructor(
                 foodEatOrder            = flags.foodEatOrder,
                 heirloomXp              = flags.heirloomXp,
                 enchantments            = flags.enchantments,
+                tempers                 = playerRepo.readFeature(player, com.fantasyidler.data.model.FeatureKeys.HARD_MODE,
+                    com.fantasyidler.data.model.HardModeState.serializer(), com.fantasyidler.data.model.HardModeState()).tempers,
                 ancientSignetSeen       = "ancient_signet" in flags.seenItemKeys,
                 displayName             = run {
                     val baseName = flags.characterName.ifBlank { context.withAppLocale().getString(R.string.profile_unnamed) }

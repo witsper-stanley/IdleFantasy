@@ -52,7 +52,10 @@ import com.fantasyidler.ui.components.CompletionProgressBar
 import com.fantasyidler.ui.screen.AppBannerCenter
 import com.fantasyidler.ui.screen.PetIcon
 import com.fantasyidler.ui.screen.SlotSectionHeader
+import com.fantasyidler.ui.screen.ascensionStars
 import com.fantasyidler.ui.screen.petBoostText
+import com.fantasyidler.ui.screen.SESSION_MINUTES_EFFECT
+import com.fantasyidler.ui.screen.sessionMinutesBoostText
 import com.fantasyidler.ui.screen.rarityName
 import com.fantasyidler.ui.screen.typeName
 import com.fantasyidler.ui.theme.ScaledSheetContent
@@ -67,15 +70,18 @@ private const val STAT_BAR_MAX = 100f
 /** One Petpedia entry; [number] counts within its region in pets.json order, so new pets append. */
 private data class PetpediaEntry(val number: Int, val pet: PetData)
 
+private enum class PetpediaFilter { ALL, MISSING, NOT_ASCENDED }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PetpediaTab(
     allPets: Map<String, PetData>,
     ownedPetIds: Set<String>,
     petXp: Map<String, Long>,
+    petAscension: Map<String, Int>,
     elderIsleUnlocked: Boolean,
 ) {
-    var missingOnly by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf(PetpediaFilter.ALL) }
     var selected by remember { mutableStateOf<PetpediaEntry?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -92,7 +98,13 @@ internal fun PetpediaTab(
         stringResource(R.string.petpedia_region_mainland) to mainland,
         if (elder.isNotEmpty()) stringResource(R.string.elder_isle_title) to elder else null,
     ).map { (name, entries) ->
-        name to if (missingOnly) entries.filter { it.pet.id !in ownedPetIds } else entries
+        name to when (filter) {
+            PetpediaFilter.ALL          -> entries
+            PetpediaFilter.MISSING      -> entries.filter { it.pet.id !in ownedPetIds }
+            PetpediaFilter.NOT_ASCENDED -> entries.filter {
+                it.pet.id in ownedPetIds && (petAscension[it.pet.id] ?: 0) < PetBattle.maxAscension(it.pet)
+            }
+        }
     }
 
     LazyColumn(Modifier.fillMaxSize()) {
@@ -111,14 +123,19 @@ internal fun PetpediaTab(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     FilterChip(
-                        selected = !missingOnly,
-                        onClick  = { missingOnly = false },
+                        selected = filter == PetpediaFilter.ALL,
+                        onClick  = { filter = PetpediaFilter.ALL },
                         label    = { Text(stringResource(R.string.bestiary_filter_all)) },
                     )
                     FilterChip(
-                        selected = missingOnly,
-                        onClick  = { missingOnly = true },
+                        selected = filter == PetpediaFilter.MISSING,
+                        onClick  = { filter = PetpediaFilter.MISSING },
                         label    = { Text(stringResource(R.string.bestiary_filter_missing)) },
+                    )
+                    FilterChip(
+                        selected = filter == PetpediaFilter.NOT_ASCENDED,
+                        onClick  = { filter = PetpediaFilter.NOT_ASCENDED },
+                        label    = { Text(stringResource(R.string.petpedia_filter_not_ascended)) },
                     )
                 }
                 Spacer(Modifier.height(4.dp))
@@ -127,7 +144,9 @@ internal fun PetpediaTab(
         if (regions.all { it.second.isEmpty() }) {
             item(key = "petpedia_all_found") {
                 Text(
-                    text      = stringResource(R.string.petpedia_all_found),
+                    text      = stringResource(
+                        if (filter == PetpediaFilter.NOT_ASCENDED) R.string.petpedia_all_ascended else R.string.petpedia_all_found
+                    ),
                     style     = MaterialTheme.typography.bodyLarge,
                     color     = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -144,6 +163,7 @@ internal fun PetpediaTab(
                     entry   = entry,
                     owned   = entry.pet.id in ownedPetIds,
                     xp      = petXp[entry.pet.id] ?: 0L,
+                    ascension = petAscension[entry.pet.id] ?: 0,
                     onClick = { selected = entry },
                 )
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
@@ -162,6 +182,7 @@ internal fun PetpediaTab(
                     entry = entry,
                     owned = entry.pet.id in ownedPetIds,
                     xp    = petXp[entry.pet.id] ?: 0L,
+                    ascension = petAscension[entry.pet.id] ?: 0,
                 )
             }
         }
@@ -173,7 +194,7 @@ internal fun PetpediaTab(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun PetpediaRow(entry: PetpediaEntry, owned: Boolean, xp: Long, onClick: () -> Unit) {
+private fun PetpediaRow(entry: PetpediaEntry, owned: Boolean, xp: Long, ascension: Int, onClick: () -> Unit) {
     val pet = entry.pet
     val alpha = if (owned) 1f else 0.38f
     Row(
@@ -204,8 +225,10 @@ private fun PetpediaRow(entry: PetpediaEntry, owned: Boolean, xp: Long, onClick:
                 fontWeight = FontWeight.Medium,
                 color      = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha),
             )
+            val stars = if (owned) ascensionStars(ascension, PetBattle.maxAscension(pet)) else ""
             Text(
-                text  = stringResource(R.string.petpedia_subtitle, rarityName(pet.rarity), typeName(pet.battleType)),
+                text  = stringResource(R.string.petpedia_subtitle, rarityName(pet.rarity), typeName(pet.battleType)) +
+                    if (stars.isEmpty()) "" else "  $stars",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
             )
@@ -213,11 +236,13 @@ private fun PetpediaRow(entry: PetpediaEntry, owned: Boolean, xp: Long, onClick:
         Spacer(Modifier.width(8.dp))
         // The boost the old Pets tab showed: what it gives right now if owned, its base if not.
         Column(horizontalAlignment = Alignment.End) {
+            val shownPercent = if (owned) PetBattle.boostPercent(pet.boostPercent, xp) else pet.boostPercent
             Text(
-                text  = stringResource(
+                text  = if (pet.effectType == SESSION_MINUTES_EFFECT) sessionMinutesBoostText(LocalContext.current, shownPercent)
+                        else stringResource(
                     if (pet.effectType == "coin_boost") R.string.format_coin_boost_percent
                     else R.string.format_xp_boost_percent,
-                    if (owned) PetBattle.boostPercent(pet.boostPercent, xp) else pet.boostPercent,
+                    shownPercent,
                 ),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (owned) MaterialTheme.colorScheme.primary
@@ -244,7 +269,7 @@ private fun PetpediaRow(entry: PetpediaEntry, owned: Boolean, xp: Long, onClick:
  * pet's portrait shows a happy message.
  */
 @Composable
-private fun PetpediaDetail(entry: PetpediaEntry, owned: Boolean, xp: Long) {
+private fun PetpediaDetail(entry: PetpediaEntry, owned: Boolean, xp: Long, ascension: Int) {
     val pet = entry.pet
     val context = LocalContext.current
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -332,6 +357,19 @@ private fun PetpediaDetail(entry: PetpediaEntry, owned: Boolean, xp: Long) {
             style = MaterialTheme.typography.bodyMedium,
         )
         Text(stringResource(R.string.pet_arena_boost_note), style = MaterialTheme.typography.bodySmall, color = muted)
+        if (owned) {
+            val maxAscension = PetBattle.maxAscension(pet)
+            Text(
+                text  = when {
+                    pet.singleSource           -> stringResource(R.string.pet_details_single_source)
+                    maxAscension <= 0          -> stringResource(R.string.pet_details_top_tier)
+                    ascension >= maxAscension  -> stringResource(R.string.pet_details_ascended_max, ascensionStars(ascension, maxAscension))
+                    else -> stringResource(R.string.pet_details_ascension, ascensionStars(ascension, maxAscension), ascension, maxAscension)
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = muted,
+            )
+        }
         Spacer(Modifier.height(8.dp))
 
         PetpediaSectionHeader(stringResource(R.string.petpedia_base_stats))
